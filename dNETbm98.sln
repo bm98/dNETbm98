@@ -19,19 +19,24 @@ EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
+		PacketRelease|Any CPU = PacketRelease|Any CPU
 		Release|Any CPU = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
 		{36E74492-E4FA-4D82-A0A8-EA67003B6914}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{36E74492-E4FA-4D82-A0A8-EA67003B6914}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{36E74492-E4FA-4D82-A0A8-EA67003B6914}.PacketRelease|Any CPU.ActiveCfg = PacketRelease|Any CPU
+		{36E74492-E4FA-4D82-A0A8-EA67003B6914}.PacketRelease|Any CPU.Build.0 = PacketRelease|Any CPU
 		{36E74492-E4FA-4D82-A0A8-EA67003B6914}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{36E74492-E4FA-4D82-A0A8-EA67003B6914}.Release|Any CPU.Build.0 = Release|Any CPU
 		{043AC441-584A-42AB-BE4D-10FBEF23AFD8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{043AC441-584A-42AB-BE4D-10FBEF23AFD8}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{043AC441-584A-42AB-BE4D-10FBEF23AFD8}.PacketRelease|Any CPU.ActiveCfg = PacketRelease|Any CPU
 		{043AC441-584A-42AB-BE4D-10FBEF23AFD8}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{043AC441-584A-42AB-BE4D-10FBEF23AFD8}.Release|Any CPU.Build.0 = Release|Any CPU
 		{DECBA9FE-B5DE-4B17-8FA2-D87A60F2E487}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{DECBA9FE-B5DE-4B17-8FA2-D87A60F2E487}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DECBA9FE-B5DE-4B17-8FA2-D87A60F2E487}.PacketRelease|Any CPU.ActiveCfg = PacketRelease|Any CPU
 		{DECBA9FE-B5DE-4B17-8FA2-D87A60F2E487}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{DECBA9FE-B5DE-4B17-8FA2-D87A60F2E487}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection

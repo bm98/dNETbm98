@@ -142,6 +142,33 @@ namespace NTEST_dNETbm98
       octTest.SetOct( 3521 );
       octTest.SubtractOct( 10 );
       Assert.AreEqual( 3511, octTest.GetOct( ) );
+
+    }
+
+    [TestMethod]
+    public void BoundaryTests( )
+    {
+      // Max supported: 10 octal digits
+      Octal octMax = new Octal( 10 );
+
+      // Max decimal value for 10 digits = 8^10 - 1
+      Assert.AreEqual( 1073741823, octMax.MaxDecimalValue );
+
+      // Max 'octal' value for 10 digits = 7777777777
+      Assert.AreEqual( 7777777777, octMax.MaxOctalValue );
+
+      // Set max decimal and verify round-trip
+      octMax.SetDec( 1073741823 );
+      Assert.AreEqual( 1073741823, octMax.GetDec( ) );
+      Assert.AreEqual( 7777777777, octMax.GetOct( ) );
+
+      // Increment at max must turn around to 0
+      octMax.IncT( );
+      Assert.AreEqual( 0, octMax.GetDec( ) );
+
+      // Decrement at 0 must turn around to max
+      octMax.DecT( );
+      Assert.AreEqual( 1073741823, octMax.GetDec( ) );
     }
 
 

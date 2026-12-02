@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Threading;
 using System.Windows.Forms;
 
 namespace dNetBm98.Win
@@ -9,10 +10,19 @@ namespace dNetBm98.Win
   public class WinFormInvoker
   {
 
-    private readonly Control _cctrl;
+    private readonly Control _cctrl = null;
+    private readonly SynchronizationContext _syncContext = null;
 
     /// <summary>
-    /// cTor:
+    /// cTor: derives Context from caller
+    /// </summary>
+    public WinFormInvoker( )
+    {
+      _syncContext = SynchronizationContext.Current;
+    }
+
+    /// <summary>
+    /// cTor: derives Context from the Control
     /// </summary>
     /// <param name="cctrl">The Control to handle</param>
     public WinFormInvoker( Control cctrl )
@@ -26,14 +36,29 @@ namespace dNetBm98.Win
     /// <param name="method">An parameterless method to execute</param>
     public void HandleEvent( Action method )
     {
-      // sanity 
-      if (_cctrl == null) return;
-      
-      if (_cctrl.InvokeRequired) {
-        _cctrl.Invoke( (MethodInvoker)delegate { method( ); } );
+      if (_syncContext != null) {
+        // used with SynchContext
+        if (_syncContext != null && SynchronizationContext.Current != _syncContext) {
+          _syncContext.Post( _ => method( ), null );
+        }
+        else {
+          method( );
+        }
       }
+
+      else if (_cctrl != null) {
+        // used with a Control
+        if (_cctrl.InvokeRequired) {
+          _cctrl.Invoke( (MethodInvoker)delegate { method( ); } );
+        }
+        else {
+          method( );
+        }
+      }
+
       else {
-        method( );
+        // no context to use
+        return;
       }
     }
 

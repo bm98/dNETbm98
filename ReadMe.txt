@@ -1,5 +1,5 @@
-dNetBm98 V 1.7 - Build 12
-(c) M. Burri - 03-Sep-2024
+dNetBm98 V 1.15 - Build 26
+(c) M. Burri - 02-Dec-2026
 
 Contains files:
 

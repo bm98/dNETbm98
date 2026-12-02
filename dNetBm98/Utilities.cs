@@ -275,26 +275,34 @@ namespace dNetBm98
     /// <returns>Modified culture</returns>
     public static CultureInfo SetUniformat( CultureInfo culture )
     {
-      if (culture == null) return CultureInfo.InvariantCulture;
-      // change props prone to IO mismatches
-      culture.NumberFormat.NumberDecimalDigits = CultureInfo.InvariantCulture.NumberFormat.NumberDecimalDigits;
-      culture.NumberFormat.NumberDecimalSeparator = CultureInfo.InvariantCulture.NumberFormat.NumberDecimalSeparator;
-      culture.NumberFormat.NumberGroupSeparator = CultureInfo.InvariantCulture.NumberFormat.NumberGroupSeparator;
-      culture.NumberFormat.NumberGroupSizes = CultureInfo.InvariantCulture.NumberFormat.NumberGroupSizes;
-      culture.NumberFormat.NumberNegativePattern = CultureInfo.InvariantCulture.NumberFormat.NumberNegativePattern;
+      CultureInfo c;
+      if (culture == null) {
+        c = new CultureInfo( CultureInfo.InvariantCulture.Name );
+        // change list separator to semi
+        c.TextInfo.ListSeparator = ";"; // CultureInfo.InvariantCulture.TextInfo.ListSeparator; invariant is ",";
+        return c;
+      }
 
-      culture.NumberFormat.PercentSymbol = CultureInfo.InvariantCulture.NumberFormat.PercentSymbol;
-      culture.NumberFormat.PerMilleSymbol = CultureInfo.InvariantCulture.NumberFormat.PerMilleSymbol;
-      culture.NumberFormat.PercentDecimalDigits = CultureInfo.InvariantCulture.NumberFormat.PercentDecimalDigits;
-      culture.NumberFormat.PercentDecimalSeparator = CultureInfo.InvariantCulture.NumberFormat.PercentDecimalSeparator;
-      culture.NumberFormat.PercentGroupSeparator = CultureInfo.InvariantCulture.NumberFormat.PercentGroupSeparator;
-      culture.NumberFormat.PercentGroupSizes = CultureInfo.InvariantCulture.NumberFormat.PercentGroupSizes;
-      culture.NumberFormat.PercentPositivePattern = CultureInfo.InvariantCulture.NumberFormat.PercentPositivePattern;
-      culture.NumberFormat.PercentNegativePattern = CultureInfo.InvariantCulture.NumberFormat.PercentNegativePattern;
+      c = new CultureInfo( culture.Name );
+      // change props prone to IO mismatches
+      c.NumberFormat.NumberDecimalDigits = CultureInfo.InvariantCulture.NumberFormat.NumberDecimalDigits;
+      c.NumberFormat.NumberDecimalSeparator = CultureInfo.InvariantCulture.NumberFormat.NumberDecimalSeparator;
+      c.NumberFormat.NumberGroupSeparator = CultureInfo.InvariantCulture.NumberFormat.NumberGroupSeparator;
+      c.NumberFormat.NumberGroupSizes = CultureInfo.InvariantCulture.NumberFormat.NumberGroupSizes;
+      c.NumberFormat.NumberNegativePattern = CultureInfo.InvariantCulture.NumberFormat.NumberNegativePattern;
+
+      c.NumberFormat.PercentSymbol = CultureInfo.InvariantCulture.NumberFormat.PercentSymbol;
+      c.NumberFormat.PerMilleSymbol = CultureInfo.InvariantCulture.NumberFormat.PerMilleSymbol;
+      c.NumberFormat.PercentDecimalDigits = CultureInfo.InvariantCulture.NumberFormat.PercentDecimalDigits;
+      c.NumberFormat.PercentDecimalSeparator = CultureInfo.InvariantCulture.NumberFormat.PercentDecimalSeparator;
+      c.NumberFormat.PercentGroupSeparator = CultureInfo.InvariantCulture.NumberFormat.PercentGroupSeparator;
+      c.NumberFormat.PercentGroupSizes = CultureInfo.InvariantCulture.NumberFormat.PercentGroupSizes;
+      c.NumberFormat.PercentPositivePattern = CultureInfo.InvariantCulture.NumberFormat.PercentPositivePattern;
+      c.NumberFormat.PercentNegativePattern = CultureInfo.InvariantCulture.NumberFormat.PercentNegativePattern;
 
       // change list separator to semi
-      culture.TextInfo.ListSeparator = ";"; // CultureInfo.InvariantCulture.TextInfo.ListSeparator; invariant is ",";
-      return culture;
+      c.TextInfo.ListSeparator = ";"; // CultureInfo.InvariantCulture.TextInfo.ListSeparator; invariant is ",";
+      return c;
     }
 
     /// <summary>

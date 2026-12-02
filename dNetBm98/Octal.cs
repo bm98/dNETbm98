@@ -5,7 +5,6 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-using Windows.ApplicationModel.Activation;
 
 namespace dNetBm98
 {
@@ -19,7 +18,7 @@ namespace dNetBm98
   ///  IncT, DecT will turn around when reaching max or 0 respectively
   ///  
   /// </summary>
-  public class Octal
+  public class Octal : IEquatable<Octal>, IEquatable<long>
   {
     /*
      calculate the maximum decimal and octal value from digits at Init
@@ -34,11 +33,11 @@ namespace dNetBm98
     private int _digits = 1;
 
     // contains the max value for #digits in use
-    private int _maxOctalValue = 0;
+    private long _maxOctalValue = 0;
     private int _maxDecimalValue = 0;
 
-    // holds the current 'octal'' value
-    private int _currentOctalValue = 0;
+    // holds the current 'octal'' value expressed as decimal number i.e. O777 would be 777 (max is O7_777_777_777)
+    private long _currentOctalValue = 0;
 
     // contains the value bits
     private BitVector32 _bvector = new BitVector32( 0 );
@@ -66,9 +65,9 @@ namespace dNetBm98
     }
 
     // calculate the 'Octal' value from the bits
-    private int MaintainOctalValue( )
+    private long MaintainOctalValue( )
     {
-      int octValue = 0;
+      long octValue = 0;
       for (int i = _oDigits.Length - 1; i >= 0; i--) {
         int digit = _bvector[_oDigits[i]];
         octValue = octValue * 10 + digit;
@@ -90,7 +89,7 @@ namespace dNetBm98
     /// <summary>
     /// Returns the maximum 'octal' value based on #digits
     /// </summary>
-    public int MaxOctalValue => _maxOctalValue;
+    public long MaxOctalValue => _maxOctalValue;
 
     /// <summary>
     /// cTor: init size and 0
@@ -106,7 +105,7 @@ namespace dNetBm98
     /// </summary>
     /// <param name="digits">Number of octal digits</param>
     /// <param name="octValue">Value to init with</param>
-    public Octal( int digits, int octValue )
+    public Octal( int digits, long octValue )
     {
       Init( digits );
       SetOct( octValue );
@@ -138,17 +137,17 @@ namespace dNetBm98
     /// Set from an octalValue
     /// </summary>
     /// <param name="octValue">An 'Octal' number</param>
-    public void SetOct( int octValue )
+    public void SetOct( long octValue )
     {
       // sanity
       if (octValue < 0) throw new ArgumentException( "Input cannot be negative" );
       if (octValue > _maxOctalValue) throw new ArgumentException( $"Input cannot be > {_maxOctalValue}" ); // works in decimal space
 
-      int value = octValue;
+      long value = octValue;
       for (int i = 0; i < _oDigits.Length; i++) {
-        int digit = value % 10; value /= 10;
+        long digit = value % 10; value /= 10;
         if (digit > 7) throw new ArgumentException( $"Invalid Octal Input: in <{octValue}> one digit is >7 " ); // capture digit errors
-        _bvector[_oDigits[i]] = digit;
+        _bvector[_oDigits[i]] = (int)digit;
       }
       // update octal
       _currentOctalValue = octValue; // set as we know it...
@@ -158,7 +157,7 @@ namespace dNetBm98
     /// Get the contained value back
     /// </summary>
     /// <returns>An octValue </returns>
-    public int GetOct( ) => _currentOctalValue; // returns the strored value
+    public long GetOct( ) => _currentOctalValue; // returns the strored value
 
     /// <summary>
     /// Increment the number
@@ -220,7 +219,7 @@ namespace dNetBm98
     /// Subracts an octValue from this instance
     /// </summary>
     /// <param name="octValue">An 'octal' value</param>
-    public void SubtractOct( int octValue )
+    public void SubtractOct( long octValue )
     {
       Octal toAdd = new Octal( _digits, octValue );
       var decValToSub = toAdd.GetDec( );
@@ -256,6 +255,52 @@ namespace dNetBm98
     {
       return GetOct( ).ToString( );
     }
+
+
+
+    // --- Value-based Equality ---
+    /// <summary>
+    /// Determines whether this <see cref="Octal"/> instance is equal to another <see cref="Octal"/> instance.
+    /// </summary>
+    /// <param name="other">The <see cref="Octal"/> to compare with this instance.</param>
+    /// <returns><c>true</c> if both instances have the same value; otherwise, <c>false</c>.</returns>
+    public bool Equals( Octal other ) => other != null && (_currentOctalValue == other._currentOctalValue);
+
+    /// <summary>
+    /// Determines whether this <see cref="Octal"/> instance is equal to a given octal value represented as <see cref="long"/>.
+    /// </summary>
+    /// <param name="other">The octal value to compare with this instance.</param>
+    /// <returns><c>true</c> if this instance has the same value; otherwise, <c>false</c>.</returns>
+    public bool Equals( long other ) => _currentOctalValue == other;
+
+    /// <summary>
+    /// Determines whether this <see cref="Octal"/> instance is equal to a specified object.
+    /// </summary>
+    /// <param name="obj">The object to compare with this instance.</param>
+    /// <returns><c>true</c> if <paramref name="obj"/> is an <see cref="Octal"/> with the same value; otherwise, <c>false</c>.</returns>
+    public override bool Equals( object obj ) => obj is Octal o && Equals( o );
+
+    /// <summary>
+    /// Returns a hash code for this <see cref="Octal"/> instance.
+    /// </summary>
+    /// <returns>A 32-bit signed integer hash code.</returns>
+    public override int GetHashCode( ) => _currentOctalValue.GetHashCode( );
+
+    /// <summary>
+    /// Tests whether two <see cref="Octal"/> instances have the same value.
+    /// </summary>
+    /// <param name="left">The first instance to compare.</param>
+    /// <param name="right">The second instance to compare.</param>
+    /// <returns><c>true</c> if both instances have the same value; otherwise, <c>false</c>.</returns>
+    public static bool operator ==( Octal left, Octal right ) => Equals( left, right );
+
+    /// <summary>
+    /// Tests whether two <see cref="Octal"/> instances have different values.
+    /// </summary>
+    /// <param name="left">The first instance to compare.</param>
+    /// <param name="right">The second instance to compare.</param>
+    /// <returns><c>true</c> if the instances have different values; otherwise, <c>false</c>.</returns>
+    public static bool operator !=( Octal left, Octal right ) => !Equals( left, right );
 
   }
 }
