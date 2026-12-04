@@ -1,8 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Text;
 
 namespace dNetBm98
 {
@@ -23,31 +23,31 @@ namespace dNetBm98
   ///  - you may modify using the Use_Is... properties
   ///  and add your own array in the constructor (default null)
   /// 
-  /// Add charTokens which will split the tokenstream but be served as tokens on theirs own
+  /// Add charTokens which will split the tokenstream but be served as tokens on their own
   ///  - you may modify using the Use_Is...Token properties
   ///  and add your own array in the constructor (default null)
   ///  
   /// Use_Is.. are additive applied
-  /// Use_Is... takes precedence over Use_Is..Token or charTokens !!!
+  /// Use_Is... takes precedence over Use_Is...Token or charTokens !!!
   /// 
-  /// Token_DecimalSeparator='.' adds a decimal separator to be considered as part of a token to return numbers
+  /// Token_DecimalSeparator='.' e.g. adds a decimal separator to be considered as part of a token to return numbers
   /// 
   /// </summary>
   public class StreamTokenizer
   {
-    // The reader we got
-    private StreamReader _sr = null;
+    // The reader we got for streaming (don't dispose, we don't own it..)
+    private StreamReader _readerRef = null;
     // supplied delimiter chars
-    private readonly char[] _delimiters = null;
+    private readonly HashSet<char> _delimiters = null;
     // supplied charTokens list
-    private readonly char[] _charToken = null;
+    private readonly HashSet<char> _charToken = null;
 
     // which line number we're processing
     private int _linenum = 0;
     // split string we're working on (FIFO)
     private readonly Queue<string> _lineBuffer = new Queue<string>( );
     // unget queue (FIFO)
-    private readonly Queue<string> _unget = new Queue<string>( );
+    private readonly Queue<string> _ungetBuffer = new Queue<string>( );
 
     /// <summary>
     /// Wether or not using UNICODE IsWhitespace() as whitespace source (default TRUE)
@@ -141,9 +141,9 @@ namespace dNetBm98
     public bool Use_IsSymbolToken { get; set; } = false;
 
     /// <summary>
-    /// Which decimal separator is considered as part of a token (default '\0' none)
+    /// Which decimal separator is considered as part of a token (default null, none)
     /// </summary>
-    public char Token_DecimalSeparator { get; set; } = '\0';
+    public char? Token_DecimalSeparator { get; set; } = null;
 
 
     // returns true if it is a delimiter
@@ -155,11 +155,12 @@ namespace dNetBm98
 
       // then eliminate a lot of non delimiters
       if (Char.IsLetterOrDigit( c )) return false;
-      if (c == Token_DecimalSeparator) return false; // dec sep is part of a token
+      if (Token_DecimalSeparator.HasValue && c == Token_DecimalSeparator.Value) return false; // dec sep is part of a token
 
       // now check what is left
       if (Use_IsWhitespace && Char.IsWhiteSpace( c )) return true;
       if (Use_IsSeparator && Char.IsSeparator( c )) return true;
+      if (Use_IsControl && Char.IsControl( c )) return true;
       // lesser used ones
       if (Use_IsPunctuation && Char.IsPunctuation( c )) return true;
       if (Use_IsSymbol && Char.IsSymbol( c )) return true;
@@ -176,7 +177,7 @@ namespace dNetBm98
 
       // then eliminate a lot of non char tokens
       if (Char.IsLetterOrDigit( c )) return false;
-      if (c == Token_DecimalSeparator) return false; // dec sep is part of a token
+      if (Token_DecimalSeparator.HasValue && c == Token_DecimalSeparator.Value) return false; // dec sep is part of a token
 
       // now check what is left
       if (Use_IsPunctuationToken && Char.IsPunctuation( c )) return true;
@@ -189,31 +190,31 @@ namespace dNetBm98
     // fill the buffer from a line of chars,
     private void FillBuffer( string line )
     {
-      string token = "";
+      var token = new StringBuilder();
       for (int i = 0; i < line.Length; i++) {
         char c = line[i];
-
+        // takes precedence over CharTokens
         if (IsDelimiter( c )) {
           // delimiters first
-          if (!string.IsNullOrEmpty( token )) _lineBuffer.Enqueue( token );
-          token = "";
+          if (token.Length > 0) _lineBuffer.Enqueue( token.ToString() );
+          token.Clear();
         }
 
         else if (IsCharToken( c )) {
           // split but add CharToken as well
-          if (!string.IsNullOrEmpty( token )) _lineBuffer.Enqueue( token );
-          _lineBuffer.Enqueue( "" + c );
-          token = "";
+          if (token.Length > 0) _lineBuffer.Enqueue( token.ToString() );
+          _lineBuffer.Enqueue( c.ToString() );
+          token.Clear();
         }
 
         else {
           // add to token
-          token += c;
+          token.Append( c );
         }
       }
 
-      // else we add to buffer and carryOver is empty
-      if (!string.IsNullOrEmpty( token )) _lineBuffer.Enqueue( token );
+      // finally we add the collected token to the buffer 
+      if (token.Length > 0) _lineBuffer.Enqueue( token.ToString() );
     }
 
     /// <summary>
@@ -230,9 +231,9 @@ namespace dNetBm98
       // sanity
       if (streamReader == null) throw new ArgumentNullException( "streamReader cannot be null" );
 
-      _sr = streamReader;
-      if (delimiters != null) { _delimiters = delimiters.ToArray( ); } // get a copy
-      if (charToken != null) { _charToken = charToken.ToArray( ); } // get a copy
+      _readerRef = streamReader;
+      if (delimiters != null) { _delimiters = new HashSet<char>( delimiters ); }
+      if (charToken != null) { _charToken = new HashSet<char>( charToken ); }
       _linenum = 0;
     }
 
@@ -245,9 +246,9 @@ namespace dNetBm98
     /// <summary>
     /// Returns the next token in the stream, or NULL on EOF.
     /// Tokens are bounded by the chars in "delimiters", or those
-    /// in "punct".  The difference is that "charToken" chars are also
-    /// tokens, and returned as such, whereas "delimiters" are never
-    /// returned.
+    /// in "charToken".  
+    /// The difference is that "charToken" chars are also tokens, 
+    /// and returned as such, whereas "delimiters" are never returned.
     /// </summary>
     /// <returns>A token or null</returns>
     public string NextToken( )
@@ -255,26 +256,25 @@ namespace dNetBm98
       string s;
 
       // return this first
-      if (_unget.Count > 0) {
-        return _unget.Dequeue( );
+      if (_ungetBuffer.Count > 0) {
+        return _ungetBuffer.Dequeue( );
       }
 
       // scan the buffer content
       while (true) {
         // refill our buffer if needed
         if (_lineBuffer.Count == 0) {
-          s = "";
-          if (!_sr.EndOfStream) s = _sr.ReadLine( ); // make sure we don't throw...
+          s = _readerRef.ReadLine( ); // null at EOF, "" for a blank line
 
+          if (s == null) {
+            // EOF
+            return null;
+          }
+          _linenum++; // count every line, including blank ones
           if (string.IsNullOrEmpty( s )) {
-            // EOF part
-            return null; // EOF EXIT
+            continue; // skip blank line, keep reading
           }
-          else {
-            // next line part
-            FillBuffer( s );
-            _linenum++;
-          }
+          FillBuffer( s );
         }
         else {
           // serve from buffer
@@ -284,7 +284,7 @@ namespace dNetBm98
     }
 
     /// <summary>
-    /// Return a Token to be be served next
+    /// Return a Token to be be served again
     ///   NOTE: no tokenizing is applied to a returned token !!!
     ///  
     /// </summary>
@@ -294,16 +294,19 @@ namespace dNetBm98
       // sanity 
       if (string.IsNullOrEmpty( token )) return; // ignore empty ones
 
-      _unget.Enqueue( token );
+      _ungetBuffer.Enqueue( token );
     }
 
     /// <summary>
     /// Ignore the rest of the line (used to skip comments or so)
+    /// also clears the current Unget buffer
     /// </summary>
     public void SkipToEOL( )
     {
       _lineBuffer.Clear( );
+      _ungetBuffer.Clear( );
     }
+
 
   }
 }
