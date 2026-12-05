@@ -16,6 +16,8 @@ namespace dNetBm98
 
   /// <summary>
   /// Tokenizes a Stream of chars from an open reaader
+  ///  the reader reads line by line
+  ///  i.e. LineBreaks considered by the StreamReader are ALWAYS delimiters
   /// 
   /// NOTE: this is not thread safe, i.e. Unget must be called from the same thread as GetNext
   /// 
@@ -35,8 +37,21 @@ namespace dNetBm98
   /// </summary>
   public class StreamTokenizer
   {
+    /// <summary>
+    /// returns false, Default Function template
+    /// </summary>
+    /// <param name="c">A char</param>
+    /// <returns>False</returns>
+    public static bool DefaultFalse( char c ) => false;
+
+
     // The reader we got for streaming (don't dispose, we don't own it..)
     private StreamReader _readerRef = null;
+    // used functions
+    private readonly Func<char, bool> IsDelimiter_Used = null;
+    private readonly Func<char, bool> IsCharToken_Used = null;
+
+
     // supplied delimiter chars
     private readonly HashSet<char> _delimiters = null;
     // supplied charTokens list
@@ -148,7 +163,7 @@ namespace dNetBm98
 
     // returns true if it is a delimiter
     [MethodImpl( MethodImplOptions.AggressiveInlining )]
-    private bool IsDelimiter( char c )
+    private bool IsDelimiter_BuiltIn( char c )
     {
       // first check the user ones which could include letters or digits
       if ((_delimiters != null) && _delimiters.Contains( c )) return true;
@@ -170,7 +185,7 @@ namespace dNetBm98
 
     // returns true if it is a chartoken
     [MethodImpl( MethodImplOptions.AggressiveInlining )]
-    private bool IsCharToken( char c )
+    private bool IsCharToken_BuiltIn( char c )
     {
       // first check the user ones
       if ((_charToken != null) && _charToken.Contains( c )) return true;
@@ -190,21 +205,21 @@ namespace dNetBm98
     // fill the buffer from a line of chars,
     private void FillBuffer( string line )
     {
-      var token = new StringBuilder();
+      var token = new StringBuilder( );
       for (int i = 0; i < line.Length; i++) {
         char c = line[i];
         // takes precedence over CharTokens
-        if (IsDelimiter( c )) {
+        if (IsDelimiter_Used( c )) {
           // delimiters first
-          if (token.Length > 0) _lineBuffer.Enqueue( token.ToString() );
-          token.Clear();
+          if (token.Length > 0) _lineBuffer.Enqueue( token.ToString( ) );
+          token.Clear( );
         }
 
-        else if (IsCharToken( c )) {
+        else if (IsCharToken_Used( c )) {
           // split but add CharToken as well
-          if (token.Length > 0) _lineBuffer.Enqueue( token.ToString() );
-          _lineBuffer.Enqueue( c.ToString() );
-          token.Clear();
+          if (token.Length > 0) _lineBuffer.Enqueue( token.ToString( ) );
+          _lineBuffer.Enqueue( c.ToString( ) );
+          token.Clear( );
         }
 
         else {
@@ -214,11 +229,44 @@ namespace dNetBm98
       }
 
       // finally we add the collected token to the buffer 
-      if (token.Length > 0) _lineBuffer.Enqueue( token.ToString() );
+      if (token.Length > 0) _lineBuffer.Enqueue( token.ToString( ) );
     }
 
     /// <summary>
-    /// cTor:
+    /// cTor: Uses provided functions to handle Delimiter and CharToken detection
+    ///        Using this constructor will override all other means for detection
+    ///       The reader reads line by line
+    ///       i.e. LineBreaks considered by the StreamReader are ALWAYS delimiters
+    ///        
+    ///        Both Func(char,bool) are mandatory and cannot be null (Exception thrown)
+    ///        You may use StreamTokenizer.DefaultFalse to ignore CharToken handling
+    /// </summary>
+    /// <param name="streamReader">An open StreamReader</param>
+    /// <param name="isDelimiter">Token Delimiter function</param>
+    /// <param name="isCharToken">Char Token function</param>
+    public StreamTokenizer(
+        StreamReader streamReader,
+        Func<char, bool> isDelimiter,
+        Func<char, bool> isCharToken )
+    {
+      // sanity
+      if (streamReader == null) throw new ArgumentNullException( "streamReader cannot be null" );
+      if (isDelimiter == null) throw new ArgumentNullException( "isDelimiter cannot be null" );
+      if (isCharToken == null) throw new ArgumentNullException( "isCharToken cannot be null" );
+
+      _readerRef = streamReader;
+      IsDelimiter_Used = isDelimiter;
+      IsCharToken_Used = isCharToken;
+      _linenum = 0;
+    }
+
+    /// <summary>
+    /// cTor: Uses Character Property settings 
+    ///        and optional provided char[] arrays to handle Delimiter and CharToken detection
+    ///       The reader reads line by line
+    ///       i.e. LineBreaks considered by the StreamReader are ALWAYS delimiters
+    ///       
+    ///       Default delimiters are: Use_IsWhitespace=true and Use_IsSeparator=true 
     /// </summary>
     /// <param name="streamReader">An open StreamReader</param>
     /// <param name="delimiters">Token Delimiters</param>
@@ -232,6 +280,10 @@ namespace dNetBm98
       if (streamReader == null) throw new ArgumentNullException( "streamReader cannot be null" );
 
       _readerRef = streamReader;
+      // use internal functions
+      IsDelimiter_Used = IsDelimiter_BuiltIn;
+      IsCharToken_Used = IsCharToken_BuiltIn;
+
       if (delimiters != null) { _delimiters = new HashSet<char>( delimiters ); }
       if (charToken != null) { _charToken = new HashSet<char>( charToken ); }
       _linenum = 0;
@@ -270,6 +322,7 @@ namespace dNetBm98
             // EOF
             return null;
           }
+
           _linenum++; // count every line, including blank ones
           if (string.IsNullOrEmpty( s )) {
             continue; // skip blank line, keep reading
